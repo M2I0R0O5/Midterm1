@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Academic Transfer Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --surface2: #1e2230;
+    --border: #2a2f3f;
+    --accent: #c8f064;
+    --accent2: #64d4f0;
+    --text: #e8eaf0;
+    --text-dim: #7a8099;
+    --text-dimmer: #454a60;
+    --yes: #6fdb8e;
+    --no: #f06464;
+    --radius: 10px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(200,240,100,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(200,240,100,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    margin-bottom: 48px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .header-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    line-height: 1.1;
+    color: var(--text);
+  }
+
+  .header h1 span {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .program-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 20px;
+    padding: 8px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .program-badge strong {
+    color: var(--accent2);
+    font-weight: 500;
+  }
+
+  /* Section layout */
+  .section {
+    margin-bottom: 40px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .section-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--text-dimmer);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Table */
+  .table-wrap {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead {
+    background: var(--surface2);
+  }
+
+  th {
+    padding: 12px 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 11px 20px;
+    font-size: 13.5px;
+    color: var(--text);
+    border-bottom: 1px solid rgba(42,47,63,0.5);
+    line-height: 1.4;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+
+  .badge-yes {
+    background: rgba(111,219,142,0.12);
+    color: var(--yes);
+    border: 1px solid rgba(111,219,142,0.25);
+  }
+
+  .badge-no {
+    background: rgba(240,100,100,0.1);
+    color: var(--no);
+    border: 1px solid rgba(240,100,100,0.2);
+  }
+
+  .badge::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* Transfer controls */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .select-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 220px;
+  }
+
+  select {
+    width: 100%;
+    appearance: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 40px 12px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  select:focus, select:hover {
+    border-color: var(--accent);
+  }
+
+  .select-wrap::after {
+    content: '▾';
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    pointer-events: none;
+    font-size: 12px;
+  }
+
+  .btn-transfer {
+    padding: 12px 32px;
+    background: var(--accent);
+    color: #0d0f14;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn-transfer:hover {
+    background: #d8ff6e;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(200,240,100,0.25);
+  }
+
+  .btn-transfer:active { transform: translateY(0); }
+
+  /* Equivalency table */
+  #equiv-section {
+    display: none;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  #equiv-section.visible { display: block; }
+
+  .equiv-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .equiv-meta {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .equiv-meta strong {
+    color: var(--accent2);
+  }
+
+  .na-cell {
+    color: var(--text-dimmer);
+    font-style: italic;
+    font-size: 13px;
+  }
+
+  .equiv-course {
+    color: var(--accent2);
+  }
+
+  /* Stats strip */
+  .stats {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .stat-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-dimmer);
+    font-family: 'DM Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .stat-num.highlight { color: var(--accent); }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .section:nth-child(2) { animation-delay: 0.1s; }
+  .section:nth-child(3) { animation-delay: 0.2s; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-label">✦ Academic Transfer Planner</div>
+    <h1>Map your <span>credits</span><br>to a new path.</h1>
+    <div class="program-badge">
+      Current Program: <strong>Computer Science</strong>
+    </div>
+  </div>
+
+  <!-- Courses Table -->
+  <div class="section">
+    <div class="section-title">Completed &amp; In-Progress Courses</div>
+    <div class="table-wrap">
+      <table id="courses-table">
+        <thead>
+          <tr>
+            <th>Course</th>
+            <th>Passed</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Transfer Controls -->
+  <div class="section">
+    <div class="section-title">Transfer Destination</div>
+    <div class="controls">
+      <div class="select-wrap">
+        <select id="program-select">
+          <option value="" disabled selected>Select target program…</option>
+          <option value="Computer science"> Computer science (completed)</option>
+          <option value="Computer Engineering">Computer Engineering</option>
+          <option value="Civil Engineering">Civil Engineering</option>
+          <option value="Electrical and Electronics Engineering">Electrical and Electronics Engineering</option>
+        </select>
+      </div>
+      <button class="btn-transfer" onclick="runTransfer()">Transfer →</button>
+    </div>
+  </div>
+
+  <!-- Equivalency Result -->
+  <div class="section" id="equiv-section">
+    <div class="section-title">Equivalency Map</div>
+    <div class="equiv-header">
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-num" id="stat-total">0</span>
+          <span class="stat-label">Passed Courses</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num highlight" id="stat-matched">0</span>
+          <span class="stat-label">Matched</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" id="stat-na">0</span>
+          <span class="stat-label">No Equivalent</span>
+        </div>
+      </div>
+      <div class="equiv-meta">Transferring to: <strong id="target-label">—</strong></div>
+    </div>
+    <div class="table-wrap">
+      <table id="equiv-table">
+        <thead>
+          <tr>
+            <th>Your Course (CS)</th>
+            <th>Equivalent in Target Program</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── Data ──────────────────────────────────────────────────────────────────
+const courses = [
+  // From Argus / standard CS curriculum
+  { name: "Calculus I",                           passed: true  },
+  { name: "Calculus II",                          passed: true  },
+  { name: "Linear Algebra",                       passed: true  },
+  { name: "Discrete Mathematics",                 passed: true  },
+  { name: "Introduction to Programming (Python)", passed: true  },
+  { name: "Data Structures and Algorithms",       passed: true  },
+  { name: "Object-Oriented Programming (Java)",   passed: true  },
+  { name: "Computer Organization & Architecture", passed: true  },
+  { name: "Operating Systems",                    passed: true  },
+  { name: "Database Systems",                     passed: true  },
+  { name: "Computer Networks",                    passed: false },
+  { name: "Software Engineering",                 passed: false },
+  { name: "Probability and Statistics",           passed: true  },
+  { name: "Physics I",                            passed: true  },
+  { name: "Physics II",                           passed: false },
+  { name: "Technical English",                    passed: true  },
+  // Currently in progress (passed = false)
+  { name: "Design Patterns",                      passed: false },
+  { name: "Distributed and Parallel Computing",   passed: false },
+  { name: "Databases and Information Systems",    passed: false },
+  { name: "Introduction to Machine Learning",     passed: false },
+  { name: "Introduction to Artificial Intelligence", passed: false },
+  // 5 additional CS courses (always passed = true)
+  { name: "Theory of Computation",                passed: true  },
+  { name: "Compiler Design",                      passed: true  },
+  { name: "Human–Computer Interaction",           passed: true  },
+  { name: "Cybersecurity Fundamentals",           passed: true  },
+  { name: "Machine Learning",                     passed: true  },
+];
+
+// ─── Equivalency tables per target program ────────────────────────────────
+// Key = course name from `courses`, value = equivalent in target program (or null)
+const equivalencies = {
+  "Computer science" :{
+    "Calculus I":                              "Calculus I",
+    "Calculus II":                             "Calculus II",
+    "Linear Algebra":                          "Linear Algebra",
+    "Discrete Mathematics":                    "Discrete Mathematics",
+    "Introduction to Programming (Python)":    "Introduction to Programming (C++)",
+    "Data Structures and Algorithms":          "Data Structures and Algorithms",
+    "Object-Oriented Programming (Java)":      "Object-Oriented Programming (Java)",
+    "Computer Organization & Architecture":    "Computer Organization & Architecture",
+    "Operating Systems":                       "Operating Systems",
+    "Database Systems":                        "Database Systems",
+    "Probability and Statistics":              "Probability and Statistics",
+    "Physics I":                               "Physics I",
+    "Technical English":                       "Technical English",
+    "Theory of Computation":                   "Theory of Computation",
+    "Compiler Design":                         "Compiler Design",
+    "Human–Computer Interaction":              "Human–Computer Interaction",
+    "Cybersecurity Fundamentals":              "Cybersecurity Fundamentals",
+    "Machine Learning":                        "Machine Learning",
+    "Design Patterns":                         "Software Design Patterns",
+    "Distributed and Parallel Computing":      "Distributed Systems",
+    "Databases and Information Systems":       "Database Management Systems",
+    "Introduction to Machine Learning":        "Introduction to Machine Learning",
+    "Introduction to Artificial Intelligence": "Introduction to Artificial Intelligence",
+
+  },  
+  "Computer Engineering": {
+    "Calculus I":                              "Calculus I",
+    "Calculus II":                             "Calculus II",
+    "Linear Algebra":                          "Linear Algebra",
+    "Discrete Mathematics":                    "Discrete Mathematics",
+    "Introduction to Programming (Python)":    "Introduction to Programming",
+    "Data Structures and Algorithms":          "Data Structures and Algorithms",
+    "Object-Oriented Programming (Java)":      "Object-Oriented Programming",
+    "Computer Organization & Architecture":    "Computer Architecture",
+    "Operating Systems":                       "Operating Systems",
+    "Database Systems":                        "Database Management Systems",
+    "Probability and Statistics":              "Probability and Statistics",
+    "Physics I":                               "Physics I",
+    "Technical English":                       "Technical English",
+    "Theory of Computation":                   "Theory of Computation",
+    "Compiler Design":                         "Compiler Design",
+    "Human–Computer Interaction":              null,
+    "Cybersecurity Fundamentals":              "Network Security",
+    "Machine Learning":                        "Machine Learning",
+    "Design Patterns":                         "Software Design Patterns",
+    "Distributed and Parallel Computing":      "Distributed Systems",
+    "Databases and Information Systems":       "Database Management Systems",
+    "Introduction to Machine Learning":        "Introduction to Machine Learning",
+    "Introduction to Artificial Intelligence": "Introduction to Artificial Intelligence",
+  },
+  "Civil Engineering": {
+    "Calculus I":                              "Calculus I",
+    "Calculus II":                             "Calculus II",
+    "Linear Algebra":                          "Linear Algebra",
+    "Discrete Mathematics":                    null,
+    "Introduction to Programming (Python)":    "Introduction to Computing",
+    "Data Structures and Algorithms":          null,
+    "Object-Oriented Programming (Java)":      null,
+    "Computer Organization & Architecture":    null,
+    "Operating Systems":                       null,
+    "Database Systems":                        null,
+    "Probability and Statistics":              "Statistics for Engineers",
+    "Physics I":                               "Physics I",
+    "Technical English":                       "Technical English",
+    "Theory of Computation":                   null,
+    "Compiler Design":                         null,
+    "Human–Computer Interaction":              null,
+    "Cybersecurity Fundamentals":              null,
+    "Machine Learning":                        null,
+    "Design Patterns":                         null,
+    "Distributed and Parallel Computing":      null,
+    "Databases and Information Systems":       "Engineering Data Management",
+    "Introduction to Machine Learning":        null,
+    "Introduction to Artificial Intelligence": null,
+  },
+  "Electrical and Electronics Engineering": {
+    "Calculus I":                              "Calculus I",
+    "Calculus II":                             "Calculus II",
+    "Linear Algebra":                          "Linear Algebra",
+    "Discrete Mathematics":                    "Discrete Mathematics for EEE",
+    "Introduction to Programming (Python)":    "Introduction to Programming",
+    "Data Structures and Algorithms":          null,
+    "Object-Oriented Programming (Java)":      null,
+    "Computer Organization & Architecture":    "Digital Logic Design",
+    "Operating Systems":                       "Embedded Systems",
+    "Database Systems":                        null,
+    "Probability and Statistics":              "Probability and Random Processes",
+    "Physics I":                               "Physics I",
+    "Technical English":                       "Technical English",
+    "Theory of Computation":                   null,
+    "Compiler Design":                         null,
+    "Human–Computer Interaction":              null,
+    "Cybersecurity Fundamentals":              "Network Security Basics",
+    "Machine Learning":                        "Machine Learning for EEE",
+    "Design Patterns":                         null,
+    "Distributed and Parallel Computing":      "Parallel Processing Systems",
+    "Databases and Information Systems":       null,
+    "Introduction to Machine Learning":        "Introduction to Machine Learning",
+    "Introduction to Artificial Intelligence": "Introduction to Artificial Intelligence",
+  },
+};
+
+// ─── Render courses table on load ─────────────────────────────────────────
+function renderCourses() {
+  const tbody = document.querySelector('#courses-table tbody');
+  courses.forEach(c => {
+    const tr = document.createElement('tr');
+    const passedBadge = c.passed
+      ? '<span class="badge badge-yes">Yes</span>'
+      : '<span class="badge badge-no">No</span>';
+    tr.innerHTML = `<td>${c.name}</td><td>${passedBadge}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ─── Transfer logic ────────────────────────────────────────────────────────
+function runTransfer() {
+  const program = document.getElementById('program-select').value;
+  if (!program) {
+    document.getElementById('program-select').focus();
+    document.querySelector('select').style.borderColor = 'var(--accent)';
+    return;
+  }
+
+  const map = equivalencies[program] || {};
+  const passed = courses.filter(c => c.passed);
+
+  const equivSection = document.getElementById('equiv-section');
+  const tbody = document.querySelector('#equiv-table tbody');
+  tbody.innerHTML = '';
+
+  let matched = 0;
+
+  passed.forEach(c => {
+    const equiv = map.hasOwnProperty(c.name) ? map[c.name] : null;
+    if (equiv !== undefined || true) {
+      const tr = document.createElement('tr');
+      const equivCell = equiv
+        ? `<td class="equiv-course">${equiv}</td>`
+        : `<td class="na-cell">N/A</td>`;
+      tr.innerHTML = `<td>${c.name}</td>${equivCell}`;
+      tbody.appendChild(tr);
+      if (equiv) matched++;
+    }
+  });
+
+  document.getElementById('stat-total').textContent   = passed.length;
+  document.getElementById('stat-matched').textContent = matched;
+  document.getElementById('stat-na').textContent      = passed.length - matched;
+  document.getElementById('target-label').textContent = program;
+
+  equivSection.classList.add('visible');
+  equivSection.style.animation = 'none';
+  equivSection.offsetHeight; // reflow
+  equivSection.style.animation = '';
+
+  setTimeout(() => {
+    equivSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 100);
+}
+
+// ─── Init ──────────────────────────────────────────────────────────────────
+renderCourses();
+</script>
+</body>
+</html>
